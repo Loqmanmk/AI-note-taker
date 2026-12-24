@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { allCards, daysBetween, pickDailySession, subjectReadiness } from "@shared/study";
+import { useAllPapers } from "@/hooks/usePapers";
 import { useStudy } from "@/hooks/useStudy";
 import { useT } from "@/i18n";
 import { fonts, radius, spacing, useTheme } from "@/lib/theme";
@@ -15,14 +16,16 @@ export function TodayCard() {
   const theme = useTheme();
   const router = useRouter();
   const study = useStudy();
+  const papersFor = useAllPapers();
 
   const dueToday = useMemo(
     () => pickDailySession(allCards(study.classes), study.states, study.today).length,
     [study.classes, study.states, study.today],
   );
   const scores = useMemo(
-    () => study.subjects.map((s) => ({ subject: s, score: subjectReadiness(s.classes, study.states, study.today).score })),
-    [study.subjects, study.states, study.today],
+    () =>
+      study.subjects.map((s) => ({ subject: s, score: subjectReadiness(s.classes, study.states, study.today, papersFor(s.key)).score })),
+    [study.subjects, study.states, study.today, papersFor],
   );
   const nextExam = useMemo(
     () =>
@@ -80,6 +83,8 @@ export function TodayCard() {
           <SubjectChip key={subject.key} name={subject.name} score={score} onPress={() => router.push({ pathname: "/subject/[key]", params: { key: subject.key } })} />
         ))}
       </ScrollView>
+
+      <Button kind="ghost" icon="chatbubbles-outline" label={m.semester.askHome} onPress={() => router.push("/ask")} />
 
       {nextExam && (
         <Pressable

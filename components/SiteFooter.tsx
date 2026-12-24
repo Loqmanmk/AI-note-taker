@@ -10,6 +10,7 @@ import {
 
 const LINKS = [
   [PRICING_PATH, "Plans"],
+  ["/papers", "Past papers"],
   [TERMS_PATH, "Terms of service"],
   [REFUND_PATH, "Refund policy"],
   [PRIVACY_PATH, "Privacy policy"],

@@ -99,7 +99,7 @@ function isPlanLimit(answer: ServerAnswer): boolean {
 }
 
 /** Sends a request and checks the answer has the expected shape. Throws an Error safe to show. */
-async function postAndParse<T>(path: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
+export async function postAndParse<T>(path: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) throw new Error(t().api.noAddress);
 

@@ -33,6 +33,18 @@ export default function PrivacyPage() {
           re-explanations.
         </li>
         <li>
+          <strong>Your study progress</strong>: your review answers, study days (streak) and the exam dates you set.
+        </li>
+        <li>
+          <strong>Questions you ask about your classes</strong> (“Ask my semester”) and the analysis of a subject
+          (“What your teacher stresses”). Questions are sent with the notes of the classes that answer them to our AI
+          provider; the question itself is not saved, only that one was asked, to apply your plan&apos;s daily limit.
+        </li>
+        <li>
+          <strong>Past exam papers you add</strong>: the file is sent to our AI provider to read its questions, then
+          deleted. Only the questions and their topics are kept in your account, until you delete them.
+        </li>
+        <li>
           <strong>Your plan and how many classes you sent this month</strong>, with their length, to apply your
           plan&apos;s limits. Payments are handled by our payment provider: we never see your card.
         </li>
@@ -65,7 +77,8 @@ export default function PrivacyPage() {
           <strong>Supabase</strong>: accounts, sign-in, your saved notes, and the temporary storage of recordings.
         </li>
         <li>
-          <strong>Google (Gemini API)</strong>: listening to recordings and writing the notes. Depending on the plan we
+          <strong>Google (Gemini API)</strong>: listening to recordings, writing the notes, answering questions about
+          your classes and reading past exam papers. Depending on the plan we
           use, Google’s terms may allow it to use the content sent to improve its products; we use a plan where it
           does not before {LEGAL.appName} is offered to the public.
         </li>

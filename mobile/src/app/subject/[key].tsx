@@ -5,8 +5,11 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { buildExamPlan, dayToDate, daysBetween, subjectReadiness, type Day, type PlanDay } from "@shared/study";
 import { ExamCalendar } from "@/components/study/ExamCalendar";
+import { PastPapers } from "@/components/study/PastPapers";
+import { TeacherInsights } from "@/components/study/TeacherInsights";
 import { ReadinessRing } from "@/components/study/ReadinessRing";
 import { Badge, Button, Card, ProgressBar, SectionHeader, Txt, forwardChevron } from "@/components/ui";
+import { useSubjectPapers } from "@/hooks/usePapers";
 import { useStudy } from "@/hooks/useStudy";
 import { currentLocale, useT } from "@/i18n";
 import { relativeDay } from "@/i18n/format";
@@ -25,9 +28,10 @@ export default function SubjectScreen() {
   const [picking, setPicking] = useState(false);
 
   const subject = study.subjects.find((s) => s.key === key);
+  const papers = useSubjectPapers(key);
   const readiness = useMemo(
-    () => (subject ? subjectReadiness(subject.classes, study.states, study.today) : null),
-    [subject, study.states, study.today],
+    () => (subject ? subjectReadiness(subject.classes, study.states, study.today, papers.papersFor) : null),
+    [subject, study.states, study.today, papers.papersFor],
   );
   const exam = study.exams.find((e) => e.subjectKey === key);
   const daysLeft = exam ? daysBetween(study.today, exam.examDate) : null;
@@ -80,6 +84,11 @@ export default function SubjectScreen() {
                 <Txt variant="small" numberOfLines={1}>
                   {m.study.topicFrom(spot.classTitle)}
                 </Txt>
+                {spot.papers > 0 && (
+                  <Txt variant="label" color={theme.high}>
+                    {m.semester.inPapers(spot.papers)}
+                  </Txt>
+                )}
               </View>
               <Badge
                 label={m.focus.priority[spot.priority]}
@@ -92,6 +101,12 @@ export default function SubjectScreen() {
           </Card>
         ))
       )}
+
+      <Button
+        icon="chatbubbles-outline"
+        label={m.semester.askSubject(subject.name)}
+        onPress={() => router.push({ pathname: "/ask", params: { subject: subject.key } })}
+      />
 
       <SectionHeader title={m.study.exam} />
       <Card style={styles.exam}>
@@ -126,6 +141,10 @@ export default function SubjectScreen() {
           ))}
         </>
       )}
+
+      <TeacherInsights subjectKey={subject.key} />
+
+      <PastPapers count={papers.papers.length} frequency={papers.frequency} />
 
       <SectionHeader title={m.study.classes(subject.classes.length)} />
       {subject.classes.map((c) => (

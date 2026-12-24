@@ -25,7 +25,7 @@ import {
  * Tried in order. Free-tier models are often overloaded or out of quota one at
  * a time, so when one does not answer the next one usually does.
  */
-const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"];
+export const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"];
 
 export type GeminiTimeouts = {
   /** One attempt at writing notes from text. */
@@ -57,7 +57,7 @@ const DEFAULT_TIMEOUTS: GeminiTimeouts = {
 /** A wrong key fails on every model, so there is no point trying the others. */
 const NEVER_RETRY: GenerationErrorCode[] = ["misconfigured"];
 
-function modelsFromEnv(): string[] {
+export function modelsFromEnv(): string[] {
   const configured = (process.env.GEMINI_MODEL ?? "")
     .split(",")
     .map((name) => name.trim())
@@ -184,7 +184,7 @@ export class GeminiStudyPackGenerator implements StudyPackGenerator, AudioStudyP
 }
 
 /** Runs one call to Gemini with a time limit, and turns its failures into GenerationErrors. */
-async function withTimeout<T>(timeoutMs: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+export async function withTimeout<T>(timeoutMs: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const signal = AbortSignal.timeout(timeoutMs);
   try {
     return await run(signal);

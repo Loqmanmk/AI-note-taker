@@ -25,6 +25,8 @@ export function cardStrength(
 export type TopicReadiness = {
   topic: string;
   priority: keyof typeof PRIORITY_WEIGHT;
+  /** In how many past exam papers it came up. */
+  papers: number;
   classId: string;
   classTitle: string;
   /** 0 to 1. */
@@ -53,6 +55,8 @@ export function subjectReadiness(
   classes: SavedClass[],
   states: ReadonlyMap<string, ReviewState>,
   today: Day,
+  /** In how many past exam papers a topic came up: those topics count more. */
+  papersFor: (topic: string) => number = () => 0,
 ): SubjectReadiness {
   const topics: TopicReadiness[] = [];
   for (const saved of classes) {
@@ -65,6 +69,7 @@ export function subjectReadiness(
       topics.push({
         topic: focus.topic,
         priority: focus.priority,
+        papers: papersFor(focus.topic),
         classId: saved.id,
         classTitle: saved.pack.title,
         mastery: average(
@@ -74,7 +79,8 @@ export function subjectReadiness(
       });
     }
   }
-  const weight = (t: TopicReadiness) => PRIORITY_WEIGHT[t.priority];
+  // A topic seen in past papers is worth up to three times more.
+  const weight = (t: TopicReadiness) => PRIORITY_WEIGHT[t.priority] * (1 + 0.5 * Math.min(t.papers, 4));
   const totalWeight = topics.reduce((sum, t) => sum + weight(t), 0);
   const score = totalWeight
     ? Math.round(

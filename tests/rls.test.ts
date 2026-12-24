@@ -70,19 +70,22 @@ describe("migrations", () => {
     );
     expect(rows.map((r) => r.tablename)).toEqual([
       "admin_audit",
+      "ai_requests",
       "app_settings",
       "class_usage",
       "classes",
+      "exam_papers",
       "exams",
       "review_states",
       "study_days",
+      "subject_insights",
       "subscriptions",
     ]);
     expect(rows.every((r) => r.rowsecurity)).toBe(true);
   });
 });
 
-describe("study tables", () => {
+describe("student tables", () => {
   it("keep review progress to its owner", async () => {
     const saved = await as(
       A,
@@ -152,6 +155,76 @@ describe("study tables", () => {
     ).toHaveLength(1);
   });
 
+  it("keep past papers, insights and AI requests private; AI requests cannot be deleted", async () => {
+    const paper = await as(
+      A,
+      `insert into public.exam_papers (subject_key, subject_name, questions) values ('svt', 'SVT', '[{"text":"q","topic":"t"}]') returning user_id`,
+    );
+    expect(paper.error).toBeNull();
+    expect(paper.rows[0]?.user_id).toBe(A);
+    expect(
+      (
+        await as(
+          A,
+          `insert into public.exam_papers (subject_key, subject_name, questions) values ('svt', 'SVT', '{"not":"a list"}')`,
+        )
+      ).error,
+    ).not.toBeNull();
+    expect((await as(B, "select * from public.exam_papers")).rows).toEqual([]);
+    expect(
+      (await as(B, "delete from public.exam_papers returning *")).rows,
+    ).toEqual([]);
+
+    expect(
+      (
+        await as(
+          A,
+          `insert into public.subject_insights (subject_key, insights, source_hash) values ('svt', '{}', 'h')`,
+        )
+      ).error,
+    ).toBeNull();
+    expect((await as(B, "select * from public.subject_insights")).rows).toEqual(
+      [],
+    );
+    expect(
+      (
+        await as(
+          B,
+          "update public.subject_insights set source_hash = 'x' returning *",
+        )
+      ).rows,
+    ).toEqual([]);
+
+    expect(
+      (
+        await as(
+          A,
+          "insert into public.ai_requests (kind) values ('ask') returning user_id",
+        )
+      ).rows[0]?.user_id,
+    ).toBe(A);
+    expect(
+      (
+        await as(
+          A,
+          "insert into public.ai_requests (kind) values ('something')",
+        )
+      ).error,
+    ).not.toBeNull();
+    expect(
+      (
+        await as(
+          A,
+          `insert into public.ai_requests (user_id, kind) values ('${B}', 'ask')`,
+        )
+      ).error,
+    ).not.toBeNull();
+    expect((await as(B, "select * from public.ai_requests")).rows).toEqual([]);
+    expect(
+      (await as(A, "delete from public.ai_requests returning *")).rows,
+    ).toEqual([]);
+  });
+
   it("go away with the class or the account they belong to", async () => {
     await db.exec(`delete from public.classes where id = '${CLASS_A}'`);
     expect(
@@ -165,7 +238,9 @@ describe("study tables", () => {
     expect(
       (
         await db.query<{ n: number }>(
-          "select (select count(*) from public.study_days) + (select count(*) from public.exams) as n",
+          `select (select count(*) from public.study_days) + (select count(*) from public.exams)
+             + (select count(*) from public.exam_papers) + (select count(*) from public.subject_insights)
+             + (select count(*) from public.ai_requests) as n`,
         )
       ).rows[0].n,
     ).toBe(0);

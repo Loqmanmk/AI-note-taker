@@ -21,6 +21,8 @@ const countLost = (n: number) =>
 const days = (n: number) => count(n, { one: "يوم واحد", two: "يومان", few: "أيام", many: "يومًا", other: "يوم" });
 const questions = (n: number) => count(n, { one: "سؤال واحد", two: "سؤالان", few: "أسئلة", many: "سؤالًا", other: "سؤال" });
 
+const papers = (n: number) =>
+  count(n, { one: "امتحان سابق واحد", two: "امتحانان سابقان", few: "امتحانات سابقة", many: "امتحانًا سابقًا", other: "امتحان سابق" });
 const lessons = (n: number) => count(n, { one: "درس واحد", two: "درسان", few: "دروس", many: "درسًا", other: "درس" });
 
 /** نصوص التطبيق بالعربية الفصحى. */
@@ -97,6 +99,38 @@ export const ar: Messages = {
     previousMonth: "الشهر السابق",
     nextMonth: "الشهر التالي",
     couldNotRemove: "تعذّر حذف التاريخ. تحقق من اتصالك وحاول مرة أخرى.",
+  },
+  semester: {
+    askTitle: "اسأل فصلي الدراسي",
+    askHome: "اطرح سؤالًا عن دروسي",
+    askSubject: (subject) => `اطرح سؤالًا عن ${subject}`,
+    intro: "تأتي الإجابات من دروسك المسجلة فقط، مع ذكر الدرس الذي جاءت منه.",
+    placeholder: "سؤال عن دروسك…",
+    send: "اسأل",
+    thinking: "أبحث في دروسك…",
+    notFound: "دروسك لا تتحدث عن هذا بعد. اسأل أستاذك، أو سجّل الدرس الذي يُشرح فيه.",
+    noClasses: "سجّل درسًا أولًا: تأتي الإجابات من دروسك أنت.",
+    sources: "من دروسك",
+    suggestions: "جرّب أن تسأل",
+    explainTopic: (topic) => `اشرح لي «${topic}» ببساطة`,
+    examQuestionOn: (topic) => `ماذا يمكن أن يُسأل في الامتحان عن «${topic}»؟`,
+    teacher: "ما يكرره أستاذك",
+    teacherIntro:
+      "يقرأ FocusNotes كل دروسك في هذه المادة (والامتحانات السابقة إذا أضفتها) ليجد ما يكرره أستاذك والأسئلة المحتملة في الامتحان.",
+    analyse: "حلّل دروسي",
+    analysing: "أقرأ دروسك… قد يستغرق ذلك دقيقة.",
+    update: "حدّث بدروسي الجديدة",
+    repeated: "يتكرر كثيرًا",
+    likelyQuestions: "أسئلة محتملة في الامتحان",
+    likelihood: { high: "محتمل جدًا", medium: "محتمل" },
+    showAnswer: "أظهر الإجابة",
+    hideAnswer: "أخفِ الإجابة",
+    papers: "الامتحانات السابقة",
+    papersNone:
+      "أضف امتحانات سابقة لهذه المادة على الموقع: يجد FocusNotes المواضيع التي تتكرر ويعطيها وزنًا أكبر في نتيجتك وخطتك.",
+    papersCount: (n) => papers(n),
+    addPapers: "أضف امتحانات سابقة على الموقع",
+    inPapers: (n) => `ظهر في ${papers(n)}`,
   },
   crash: {
     title: "حدث خطأ ما",

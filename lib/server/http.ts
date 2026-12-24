@@ -94,8 +94,8 @@ function clientKey(req: Request, user: AuthUser | null): string {
 }
 
 /** Returns a 429 response when the client has asked too often, otherwise nothing. */
-export function rateLimitResponse(req: Request, user: AuthUser | null): Response | undefined {
-  const rate = limiter.check(clientKey(req, user));
+export function rateLimitResponse(req: Request, user: AuthUser | null, rateLimiter = limiter): Response | undefined {
+  const rate = rateLimiter.check(clientKey(req, user));
   if (rate.allowed) return undefined;
   return errorResponse(429, serverMessages(requestLanguage(req)).rateLimited, {
     "Retry-After": String(rate.retryAfterSeconds),
@@ -106,11 +106,21 @@ export function rateLimitResponse(req: Request, user: AuthUser | null): Response
  * Checks who is asking and whether they may ask now.
  * Returns the student (null when accounts are off) or the response to send instead.
  */
-export async function admitRequest(req: Request): Promise<{ user: AuthUser | null } | Response> {
+export async function admitRequest(req: Request, rateLimiter = limiter): Promise<{ user: AuthUser | null } | Response> {
   const { verifier, required } = getAccounts();
   const auth = await authenticate(req, verifier, required);
   if (!auth.ok) return errorResponse(auth.status, auth.message);
-  return rateLimitResponse(req, auth.user) ?? { user: auth.user };
+  return rateLimitResponse(req, auth.user, rateLimiter) ?? { user: auth.user };
+}
+
+/** Turns a failed AI request into a response with a message safe to show, and logs the cause. */
+export function aiFailureResponse(err: unknown, language: ServerLanguage, label: string): Response {
+  if (err instanceof GenerationError) {
+    console.error(`[${label}] AI failed: ${err.code}`, err.cause ?? "");
+    return errorResponse(ERROR_RESPONSES[err.code].status, generationFailureMessage(err, language));
+  }
+  console.error(`[${label}] unexpected error`, err);
+  return errorResponse(500, serverMessages(language).somethingWrong);
 }
 
 /** Saves a new study pack to the student's account. A failed save is logged and the notes are still returned. */

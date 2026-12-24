@@ -105,6 +105,7 @@ function RootNavigator() {
           <Stack.Screen name="class/[id]" options={{ title: "" }} />
           <Stack.Screen name="plans" options={{ title: "" }} />
           <Stack.Screen name="review" options={{ title: "" }} />
+          <Stack.Screen name="ask" options={{ title: "" }} />
           <Stack.Screen name="subject/[key]" options={{ title: "" }} />
         </Stack.Protected>
         <Stack.Protected guard={showWelcome}>

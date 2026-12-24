@@ -18,6 +18,7 @@ import {
 } from "@shared/study";
 import type { SavedClass } from "@shared/schema";
 import { Button, Card as Surface, IconBubble, ProgressBar, Txt } from "@/components/ui";
+import { useSubjectPapers } from "@/hooks/usePapers";
 import { useStudy } from "@/hooks/useStudy";
 import { useT } from "@/i18n";
 import { studyStore } from "@/lib/studyStore";
@@ -54,11 +55,17 @@ export default function ReviewScreen() {
   );
 }
 
-function chooseCards(classes: SavedClass[], states: ReadonlyMap<string, ReviewState>, subjectKey?: string, topics: string[] = []): Card[] {
+function chooseCards(
+  classes: SavedClass[],
+  states: ReadonlyMap<string, ReviewState>,
+  subjectKey?: string,
+  topics: string[] = [],
+  papersFor?: (topic: string) => number,
+): Card[] {
   const today = toDay();
   if (!subjectKey) return pickDailySession(allCards(classes), states, today);
   const subjectClasses = classes.filter((c) => !c.demo && toSubjectKey(c.pack.subject) === subjectKey);
-  const readiness = subjectReadiness(subjectClasses, states, today);
+  const readiness = subjectReadiness(subjectClasses, states, today, papersFor);
   const chosen = topics.length
     ? readiness.topics.filter((t) => topics.some((name) => sameTopic(name, t.topic)))
     : readiness.weakSpots;
@@ -78,7 +85,8 @@ function Session({ classes, states, subjectKey, topics }: SessionProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // The cards are chosen once, when the session starts, so answering does not reshuffle them.
-  const [cards] = useState(() => chooseCards(classes, states, subjectKey, topics));
+  const papers = useSubjectPapers(subjectKey);
+  const [cards] = useState(() => chooseCards(classes, states, subjectKey, topics, papers.papersFor));
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [finished, setFinished] = useState(false);

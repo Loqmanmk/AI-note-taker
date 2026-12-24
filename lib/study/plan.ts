@@ -29,6 +29,8 @@ export function buildExamPlan(
   const ordered = [...topics].sort(
     (a, b) =>
       PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+      // Within a priority, topics seen in past papers come first.
+      b.papers - a.papers ||
       a.mastery - b.mastery,
   );
   const weakestFirst = [...topics].sort((a, b) => a.mastery - b.mastery);

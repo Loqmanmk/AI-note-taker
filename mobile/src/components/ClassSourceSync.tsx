@@ -5,6 +5,7 @@ import { classStore } from "@/lib/classStore";
 import { setErrorTrackingUser } from "@/lib/errorTracking";
 import { planStore } from "@/lib/planStore";
 import { sendQueue } from "@/lib/sendQueue";
+import { papersStore } from "@/lib/papersStore";
 import { studyStore } from "@/lib/studyStore";
 import { supabase } from "@/lib/supabase";
 
@@ -29,6 +30,7 @@ export function ClassSourceSync() {
     // Review progress, streak and exam dates of this student.
     if (!enabled) studyStore.setUser(null, null);
     else if (userId && supabase) studyStore.setUser(userId, supabase);
+    papersStore.setUser(enabled && userId ? supabase : null);
 
     // Each student has their own plan.
     planStore.clear();
