@@ -65,12 +65,13 @@ export async function notifyNotesFailed(message: string): Promise<void> {
   }
 }
 
-/** Calls back with the class id when the student taps a "notes ready" notification. */
-export function onNotesNotificationOpened(open: (classId: string) => void): () => void {
+/** Opens what a tapped notification is about: a class whose notes are ready, or the daily review. */
+export function onNotesNotificationOpened(handlers: { openClass: (classId: string) => void; openReview: () => void }): () => void {
   if (!supported) return () => {};
   const read = (response: Notifications.NotificationResponse | null) => {
-    const classId = response?.notification.request.content.data?.classId;
-    if (typeof classId === "string") open(classId);
+    const data = response?.notification.request.content.data;
+    if (typeof data?.classId === "string") handlers.openClass(data.classId);
+    else if (data?.open === "review") handlers.openReview();
   };
   // The app may have been started by tapping the notification.
   read(Notifications.getLastNotificationResponse());

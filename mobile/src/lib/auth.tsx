@@ -9,6 +9,7 @@ import * as WebBrowser from "expo-web-browser";
 import { expoGoReturnAddress, parseAuthRedirect } from "@shared/authRedirect";
 import { RECORDINGS_BUCKET } from "@shared/recordings";
 import { sendQueue } from "./sendQueue";
+import { studyStore } from "./studyStore";
 import { supabase } from "./supabase";
 import { t } from "@/i18n";
 
@@ -162,6 +163,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (error) throw new Error(t().account.couldNotDelete);
 
     sendQueue.forgetUser(userId);
+    await studyStore.forget(userId);
     // The account no longer exists, so only the session on this phone is cleared.
     await supabase.auth.signOut({ scope: "local" });
   }, []);

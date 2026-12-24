@@ -13,6 +13,7 @@ import { PlanUsage } from "@/components/PlanUsage";
 import { ProcessingCard, transcriptSteps, type ProcessingStep } from "@/components/ProcessingCard";
 import { RecorderPanel } from "@/components/record/RecorderPanel";
 import { ServerStatusBanner } from "@/components/ServerStatusBanner";
+import { TodayCard } from "@/components/study/TodayCard";
 import { Button, IconBubble, IconButton, Txt } from "@/components/ui";
 import { useClassHistory } from "@/hooks/useClassHistory";
 import { useClassRecorder } from "@/hooks/useClassRecorder";
@@ -185,6 +186,8 @@ export default function HomeScreen() {
           <IconButton icon="close" label={m.home.hideMessage} onPress={() => setNotice("")} color={theme.good} />
         </View>
       )}
+
+      {recorder.phase === "idle" && !busy && <TodayCard />}
 
       <RecorderPanel recorder={recorder} disabled={busy} onStart={startRecording} planName={currentPlanName} />
 

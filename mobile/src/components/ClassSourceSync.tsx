@@ -5,6 +5,7 @@ import { classStore } from "@/lib/classStore";
 import { setErrorTrackingUser } from "@/lib/errorTracking";
 import { planStore } from "@/lib/planStore";
 import { sendQueue } from "@/lib/sendQueue";
+import { studyStore } from "@/lib/studyStore";
 import { supabase } from "@/lib/supabase";
 
 /** Matches no recording, so nothing waiting shows while signed out. */
@@ -24,6 +25,10 @@ export function ClassSourceSync() {
     sendQueue.setUser(enabled ? (userId ?? SIGNED_OUT) : null);
 
     setErrorTrackingUser(enabled ? (userId ?? null) : null);
+
+    // Review progress, streak and exam dates of this student.
+    if (!enabled) studyStore.setUser(null, null);
+    else if (userId && supabase) studyStore.setUser(userId, supabase);
 
     // Each student has their own plan.
     planStore.clear();

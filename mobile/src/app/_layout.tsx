@@ -75,10 +75,14 @@ function RootNavigator() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
-  // Tapping a "notes ready" notification opens that class.
+  // Tapping a notification opens what it is about: a class whose notes are ready, or the daily review.
   useEffect(() => {
     if (!ready || !signedIn) return;
-    return onNotesNotificationOpened((id) => router.push({ pathname: "/class/[id]", params: { id } }));
+    return onNotesNotificationOpened({
+      openClass: (id) => router.push({ pathname: "/class/[id]", params: { id } }),
+      // The daily reminder opens today's review.
+      openReview: () => router.push("/review"),
+    });
   }, [ready, signedIn]);
 
   if (!ready) return null;
@@ -100,6 +104,8 @@ function RootNavigator() {
           <Stack.Screen name="index" options={{ headerShown: false, title: "FocusNotes" }} />
           <Stack.Screen name="class/[id]" options={{ title: "" }} />
           <Stack.Screen name="plans" options={{ title: "" }} />
+          <Stack.Screen name="review" options={{ title: "" }} />
+          <Stack.Screen name="subject/[key]" options={{ title: "" }} />
         </Stack.Protected>
         <Stack.Protected guard={showWelcome}>
           <Stack.Screen name="welcome" options={{ headerShown: false, title: "FocusNotes" }} />
