@@ -33,6 +33,17 @@ export default function PrivacyPage() {
           re-explanations.
         </li>
         <li>
+          <strong>Photos of the board</strong> you take while recording, with the minute they were taken. They are
+          stored in a private folder of your account that only you can read, and deleted with the class or your
+          account.
+        </li>
+        <li>
+          <strong>Notes you share</strong>: when you create a share link for a class, anyone with the link can see
+          its title, subject, date and summary, and a signed-in user can save a copy of its notes in their own
+          account. Your recording, photos, progress and name are never shared. You can stop sharing at any time;
+          copies already saved stay with the people who saved them.
+        </li>
+        <li>
           <strong>Your study progress</strong>: your review answers, study days (streak) and the exam dates you set.
         </li>
         <li>

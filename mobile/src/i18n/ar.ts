@@ -21,6 +21,7 @@ const countLost = (n: number) =>
 const days = (n: number) => count(n, { one: "يوم واحد", two: "يومان", few: "أيام", many: "يومًا", other: "يوم" });
 const questions = (n: number) => count(n, { one: "سؤال واحد", two: "سؤالان", few: "أسئلة", many: "سؤالًا", other: "سؤال" });
 
+const photos = (n: number) => count(n, { one: "صورة واحدة", two: "صورتان", few: "صور", many: "صورة", other: "صورة" });
 const papers = (n: number) =>
   count(n, { one: "امتحان سابق واحد", two: "امتحانان سابقان", few: "امتحانات سابقة", many: "امتحانًا سابقًا", other: "امتحان سابق" });
 const lessons = (n: number) => count(n, { one: "درس واحد", two: "درسان", few: "دروس", many: "درسًا", other: "درس" });
@@ -131,6 +132,47 @@ export const ar: Messages = {
     papersCount: (n) => papers(n),
     addPapers: "أضف امتحانات سابقة على الموقع",
     inPapers: (n) => `ظهر في ${papers(n)}`,
+  },
+  photos: {
+    title: "صور السبورة",
+    take: "صورة السبورة",
+    takeAnother: (n) => `صورة السبورة (${n})`,
+    takeHint: "يفتح الكاميرا. يستمر التسجيل.",
+    cameraDenied: "يحتاج FocusNotes إلى الكاميرا لهذا. اسمح بها في إعدادات الهاتف.",
+    count: (n) => photos(n),
+    at: (time) => `صورة عند ${time}`,
+  },
+  sharing: {
+    title: "شارك هذه الملاحظات",
+    withClassmates: "مع زملائي",
+    explain:
+      "ينشئ رابطًا خاصًا. يمكن للزملاء الذين يفتحونه حفظ نسخة من هذه الملاحظات في FocusNotes الخاص بهم. يبقى تسجيلك وصورك وتقدمك خاصًا.",
+    linkOn: "المشاركة مفعّلة: يمكن لأي شخص لديه الرابط حفظ نسخة. إذا أوقفتها، تبقى النسخ المحفوظة مع زملائك.",
+    createLink: "أنشئ رابطًا وأرسله",
+    sendLinkAgain: "أرسل الرابط",
+    stop: "أوقف المشاركة",
+    asText: "أرسل الملاحظات كنص",
+    message: (title, url) => `ملاحظاتي لدرس «${title}» على FocusNotes: ${url}`,
+    couldNotShare: "تعذّر إنشاء الرابط. تحقق من اتصالك وحاول مرة أخرى.",
+    couldNotStop: "تعذّر إيقاف المشاركة. تحقق من اتصالك وحاول مرة أخرى.",
+    couldNotOpen: "تعذّر فتح هذا الرابط. تحقق من اتصالك وحاول مرة أخرى.",
+    couldNotSave: "تعذّر حفظ هذه الملاحظات. حاول مرة أخرى.",
+    linkGone: "هذا الرابط لم يعد يعمل. اطلب رابطًا جديدًا من زميلك.",
+    receivedTitle: "ملاحظات مشتركة",
+    receivedExplain: "شارك معك زميل هذه الملاحظات. احفظ نسخة لتجدها في دروسك، مع الاختبار والمراجعة اليومية.",
+    save: "احفظ في دروسي",
+  },
+  papersUpload: {
+    title: "أضف امتحانًا سابقًا",
+    explain: "يقرأ FocusNotes أسئلته ويجد المواضيع التي تتكرر. التقط صورة واضحة لصفحة واحدة، أو اختر ملف PDF.",
+    add: "أضف امتحانًا سابقًا",
+    takePhoto: "التقط صورة",
+    choosePhoto: "اختر صورة",
+    choosePdf: "اختر ملف PDF",
+    reading: "أقرأ الامتحان… قد يستغرق ذلك دقيقة.",
+    added: (n) => `تمت الإضافة: ${questions(n)}.`,
+    tooBig: "الملف كبير جدًا. أرسل ملف PDF أو صورة أقل من 4 ميغابايت.",
+    privacy: "تُحفظ الأسئلة فقط، في حسابك. يُحذف الملف نفسه مباشرة بعد القراءة.",
   },
   crash: {
     title: "حدث خطأ ما",

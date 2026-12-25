@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { removeClassPhotos } from "./boardPhotos";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import {
@@ -77,6 +78,8 @@ export class AccountClassSource implements ClassSource {
   }
 
   async remove(id: string): Promise<void> {
+    // Photo files are not deleted with the class's rows, so remove them first.
+    await removeClassPhotos(this.supabase, id);
     const { error } = await this.supabase.from(CLASSES_TABLE).delete().eq("id", id);
     if (error) throw new Error(t().history.deleteFailed);
   }

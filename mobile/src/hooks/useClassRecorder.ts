@@ -13,6 +13,7 @@ import { File as LocalFile } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 import type { Recording } from "@/lib/api";
+import { deleteLocalPhoto, takePhoto, type LocalPhoto } from "@/lib/boardPhotos";
 import { t } from "@/i18n";
 
 /**
@@ -67,6 +68,7 @@ export function useClassRecorder(maxSeconds?: number) {
 
   const [phase, setPhase] = useState<RecorderPhase>("idle");
   const [lostTimes, setLostTimes] = useState<number[]>([]);
+  const [photos, setPhotos] = useState<LocalPhoto[]>([]);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [finalSeconds, setFinalSeconds] = useState(0);
   const [levels, setLevels] = useState<number[]>([]);
@@ -106,6 +108,7 @@ export function useClassRecorder(maxSeconds?: number) {
       elapsed.current = 0;
       setStoppedAtLimit(false);
       setLostTimes([]);
+      setPhotos([]);
       setLevels([]);
       setRecording(null);
       setPhase("recording");
@@ -159,9 +162,20 @@ export function useClassRecorder(maxSeconds?: number) {
     return seconds;
   }, [recorder]);
 
+  /**
+   * Opens the camera for a photo of the board, timed at the moment the button was pressed.
+   * The recording goes on while the camera is open. Throws an Error safe to show.
+   */
+  const addPhoto = useCallback(async () => {
+    const atSeconds = recorder.getStatus().durationMillis / 1000;
+    const uri = await takePhoto();
+    if (uri) setPhotos((prev) => [...prev, { uri, atSeconds }]);
+  }, [recorder]);
+
   /** Forgets the recording without deleting it, once it has been handed over to be sent. */
   const release = useCallback(() => {
     setRecording(null);
+    setPhotos([]);
     setLostTimes([]);
     setLevels([]);
     setFinalSeconds(0);
@@ -180,6 +194,8 @@ export function useClassRecorder(maxSeconds?: number) {
         // Only costs space.
       }
     }
+    photos.forEach((p) => deleteLocalPhoto(p.uri));
+    setPhotos([]);
     setRecording(null);
     setLostTimes([]);
     setLevels([]);
@@ -187,13 +203,16 @@ export function useClassRecorder(maxSeconds?: number) {
     setError("");
     setStoppedAtLimit(false);
     setPhase("idle");
-  }, [recording]);
+  }, [recording, photos]);
 
   return {
     phase,
     seconds: phase === "recording" ? state.durationMillis / 1000 : finalSeconds,
     levels,
     lostCount: lostTimes.length,
+    /** Photos of the board taken during this recording. */
+    photos,
+    addPhoto,
     recording,
     error,
     /** Whether the recording ended because it reached the plan's longest class. */

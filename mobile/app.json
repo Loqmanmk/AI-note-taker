@@ -54,7 +54,15 @@
         }
       ],
       "expo-notifications",
-      "@sentry/react-native/expo"
+      "@sentry/react-native/expo",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "FocusNotes uses the camera to add photos of the board and of past exam papers to your notes.",
+          "photosPermission": "FocusNotes lets you choose a photo of a past exam paper.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
       "router": {

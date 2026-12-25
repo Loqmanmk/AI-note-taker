@@ -2,12 +2,14 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { formatClock } from "@shared/transcript";
 import type { ClassRecorder } from "@/hooks/useClassRecorder";
+import { photosAvailable } from "@/lib/boardPhotos";
 import { useT } from "@/i18n";
 import { formatLength } from "@/i18n/format";
 import { fonts, radius, spacing, useTheme } from "@/lib/theme";
 import { Card, Txt } from "../ui";
 import { LevelMeter } from "./LevelMeter";
 import { LostButton } from "./LostButton";
+import { PhotoButton } from "./PhotoButton";
 import { RecordButton } from "./RecordButton";
 
 function StatusPill({ phase }: { phase: ClassRecorder["phase"] }) {
@@ -97,6 +99,7 @@ export function RecorderPanel({ recorder, disabled, onStart, planName }: Recorde
       {isRecording && (
         <View style={styles.lost}>
           <LostButton count={lostCount} onMark={recorder.markLost} />
+          {photosAvailable && <PhotoButton count={recorder.photos.length} onTake={recorder.addPhoto} />}
         </View>
       )}
     </Card>

@@ -105,9 +105,11 @@ type ButtonProps = {
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** What happens when pressed, for screen readers, when the label alone does not say it. */
+  accessibilityHint?: string;
 };
 
-export function Button({ label, onPress, kind = "secondary", icon, disabled, loading, style }: ButtonProps) {
+export function Button({ label, onPress, kind = "secondary", icon, disabled, loading, style, accessibilityHint }: ButtonProps) {
   const theme = useTheme();
   const palette = {
     primary: { bg: theme.primary, border: theme.primary, text: theme.primaryInk },
@@ -120,6 +122,7 @@ export function Button({ label, onPress, kind = "secondary", icon, disabled, loa
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: Boolean(inactive), busy: Boolean(loading) }}
       disabled={inactive}
       onPress={onPress}

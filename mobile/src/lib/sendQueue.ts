@@ -6,6 +6,7 @@ import { NOTE_LANGUAGE_CODES } from "@shared/constants";
 import type { SavedClass } from "@shared/schema";
 import { t } from "@/i18n";
 import { ConnectionError, PlanLimitError, sendRecording } from "./api";
+import { deleteLocalPhoto, photoUploads } from "./boardPhotos";
 import { AccountClassSource } from "./classSources";
 import { classStore } from "./classStore";
 import { notifyNotesFailed, notifyNotesReady } from "./notifications";
@@ -24,6 +25,8 @@ const EntrySchema = z.object({
   createdAt: z.string(),
   durationSeconds: z.number(),
   lostTimes: z.array(z.number()),
+  /** Photos of the board taken while recording; stored in the account once the notes are saved. */
+  photos: z.array(z.object({ uri: z.string(), atSeconds: z.number() })).default([]),
   language: z.enum(NOTE_LANGUAGE_CODES),
   state: z.enum(["sending", "processing", "failed"]),
   /** The class the server is writing, once it accepted the recording. */
@@ -33,7 +36,9 @@ const EntrySchema = z.object({
   limitReached: z.boolean().optional(),
 });
 export type QueueEntry = z.infer<typeof EntrySchema>;
-export type NewRecording = Pick<QueueEntry, "uri" | "durationSeconds" | "lostTimes" | "language">;
+export type NewRecording = Pick<QueueEntry, "uri" | "durationSeconds" | "lostTimes" | "language"> & {
+  photos?: QueueEntry["photos"];
+};
 
 const STORAGE_KEY = "focusnotes.sendQueue.v1";
 const POLL_MS = 5000;
@@ -96,6 +101,7 @@ class SendQueue {
     await this.load();
     const entry: QueueEntry = {
       ...recording,
+      photos: recording.photos ?? [],
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       userId: this.userId,
       createdAt: new Date().toISOString(),
@@ -119,12 +125,16 @@ class SendQueue {
     const entry = this.all.find((e) => e.id === id);
     if (!entry) return;
     if (entry.classId) this.removeServerClass(entry.classId);
+    entry.photos.forEach((p) => deleteLocalPhoto(p.uri));
     this.finish(id);
   }
 
   /** Deletes every recording of a student from this phone, for example when they delete their account. */
   forgetUser(userId: string) {
-    for (const entry of this.all.filter((e) => e.userId === userId)) deleteFile(entry.uri);
+    for (const entry of this.all.filter((e) => e.userId === userId)) {
+      deleteFile(entry.uri);
+      entry.photos.forEach((p) => deleteLocalPhoto(p.uri));
+    }
     this.save(this.all.filter((e) => e.userId !== userId));
     this.updatePolling();
   }
@@ -217,9 +227,14 @@ class SendQueue {
     }
   }
 
-  /** Adds finished notes to the class list and forgets the recording. */
+  /** Adds finished notes to the class list, hands the board photos over to be stored, and forgets the recording. */
   private deliver(saved: SavedClass, entryId: string) {
     classStore.add(saved);
+    const entry = this.all.find((e) => e.id === entryId);
+    if (entry?.photos.length) {
+      if (entry.userId && !saved.demo) photoUploads.add(entry.userId, saved.id, entry.photos);
+      else entry.photos.forEach((p) => deleteLocalPhoto(p.uri));
+    }
     this.finish(entryId);
   }
 

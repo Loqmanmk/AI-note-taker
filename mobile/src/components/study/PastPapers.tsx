@@ -1,18 +1,21 @@
 import { Linking, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import type { TopicFrequency } from "@shared/semester";
 import { useT } from "@/i18n";
 import { getApiBaseUrl } from "@/lib/api";
+import { photosAvailable } from "@/lib/boardPhotos";
 import { radius, spacing, useTheme } from "@/lib/theme";
 import { Button, Card, SectionHeader, Txt } from "../ui";
 
 /**
  * The past exam papers of a subject and the topics that keep coming back in them. Papers are added
- * on the website for now (choosing a file on the phone needs a new app build).
+ * from the phone (photo or PDF), or on the website when the app cannot pick files (browser preview).
  */
-export function PastPapers({ count, frequency }: { count: number; frequency: TopicFrequency[] }) {
+export function PastPapers({ subjectKey, count, frequency }: { subjectKey: string; count: number; frequency: TopicFrequency[] }) {
   const m = useT();
   const theme = useTheme();
+  const router = useRouter();
   const site = getApiBaseUrl();
   const open = () => site && Linking.openURL(`${site}/papers`).catch(() => {});
 
@@ -33,7 +36,11 @@ export function PastPapers({ count, frequency }: { count: number; frequency: Top
             </View>
           ))
         )}
-        {site && <Button icon="open-outline" label={m.semester.addPapers} onPress={open} />}
+        {photosAvailable ? (
+          <Button icon="add-circle-outline" label={m.papersUpload.add} onPress={() => router.push({ pathname: "/papers", params: { subject: subjectKey } })} />
+        ) : (
+          site && <Button icon="open-outline" label={m.semester.addPapers} onPress={open} />
+        )}
       </Card>
     </>
   );

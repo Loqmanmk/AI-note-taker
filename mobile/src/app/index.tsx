@@ -92,6 +92,7 @@ export default function HomeScreen() {
     await sendQueue.add({
       uri: recording.uri,
       lostTimes: recording.lostTimes,
+      photos: recorder.photos,
       durationSeconds: recorder.seconds,
       language,
     });

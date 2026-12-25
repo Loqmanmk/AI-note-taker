@@ -72,6 +72,8 @@ describe("migrations", () => {
       "admin_audit",
       "ai_requests",
       "app_settings",
+      "class_photos",
+      "class_shares",
       "class_usage",
       "classes",
       "exam_papers",
@@ -223,6 +225,107 @@ describe("student tables", () => {
     expect(
       (await as(A, "delete from public.ai_requests returning *")).rows,
     ).toEqual([]);
+  });
+
+  it("let photos be added only to the student's own classes and folder", async () => {
+    const ok = await as(
+      A,
+      `insert into public.class_photos (class_id, path, taken_at_seconds) values ('${CLASS_A}', '${A}/x.jpg', 60) returning user_id`,
+    );
+    expect(ok.error).toBeNull();
+    // Someone else's class, or a path outside their own folder, is refused.
+    expect(
+      (
+        await as(
+          B,
+          `insert into public.class_photos (class_id, path, taken_at_seconds) values ('${CLASS_A}', '${B}/y.jpg', 1)`,
+        )
+      ).error,
+    ).not.toBeNull();
+    expect(
+      (
+        await as(
+          A,
+          `insert into public.class_photos (class_id, path, taken_at_seconds) values ('${CLASS_A}', '${B}/z.jpg', 1)`,
+        )
+      ).error,
+    ).not.toBeNull();
+    expect((await as(B, "select * from public.class_photos")).rows).toEqual([]);
+  });
+
+  it("share a class through a link: a preview for anyone, a copy for a signed-in classmate", async () => {
+    const token = "AbCdEfGhIjKlMnOpQrStUv";
+    expect(
+      (
+        await as(
+          B,
+          `insert into public.class_shares (token, class_id) values ('${token}', '${CLASS_A}')`,
+        )
+      ).error,
+    ).not.toBeNull();
+    expect(
+      (
+        await as(
+          A,
+          `insert into public.class_shares (token, class_id) values ('${token}', '${CLASS_A}')`,
+        )
+      ).error,
+    ).toBeNull();
+    expect((await as(B, "select * from public.class_shares")).rows).toEqual([]);
+
+    const preview = await as(
+      null,
+      `select * from public.shared_class_preview('${token}')`,
+    );
+    expect(preview.rows).toHaveLength(1);
+    expect(Object.keys(preview.rows[0]).sort()).toEqual([
+      "created_at",
+      "subject",
+      "summary",
+      "title",
+    ]);
+    expect(
+      (
+        await as(
+          null,
+          "select * from public.shared_class_preview('nope-nope-nope-nope-nope')",
+        )
+      ).rows,
+    ).toEqual([]);
+    expect(
+      (await as(null, `select public.save_shared_class('${token}')`)).error,
+    ).not.toBeNull();
+
+    const copy = await as(
+      B,
+      `select public.save_shared_class('${token}') as id`,
+    );
+    expect(copy.error).toBeNull();
+    const again = await as(
+      B,
+      `select public.save_shared_class('${token}') as id`,
+    );
+    expect(again.rows[0].id).toBe(copy.rows[0].id);
+    expect(
+      (await as(B, "select title, source_share from public.classes")).rows,
+    ).toEqual([{ title: "T", source_share: token }]);
+    // The owner gets their own class back, not a copy.
+    expect(
+      (await as(A, `select public.save_shared_class('${token}') as id`)).rows[0]
+        .id,
+    ).toBe(CLASS_A);
+
+    // Stopping the share closes the link; the copy already saved stays with the classmate.
+    expect(
+      (await as(A, "delete from public.class_shares returning token")).rows,
+    ).toHaveLength(1);
+    expect(
+      (await as(null, `select * from public.shared_class_preview('${token}')`))
+        .rows,
+    ).toEqual([]);
+    expect(
+      (await as(B, "select count(*)::int as n from public.classes")).rows[0].n,
+    ).toBe(1);
   });
 
   it("go away with the class or the account they belong to", async () => {

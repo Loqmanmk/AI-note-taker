@@ -46,7 +46,9 @@ export type SubjectInsights = z.infer<typeof SubjectInsightsSchema>;
 
 /** What the server sends back to a question: the answer and the classes it comes from. */
 export const AskResponseSchema = AskAnswerSchema.extend({
-  classes: z.array(z.object({ id: z.string(), title: z.string(), date: z.string() })),
+  classes: z.array(
+    z.object({ id: z.string(), title: z.string(), date: z.string() }),
+  ),
 });
 export type AskResponse = z.infer<typeof AskResponseSchema>;
 
@@ -59,7 +61,9 @@ export const InsightsResultSchema = z.object({
   stale: z.boolean(),
 });
 export type InsightsResult = z.infer<typeof InsightsResultSchema>;
-export const InsightsResponseSchema = z.object({ result: InsightsResultSchema.nullable() });
+export const InsightsResponseSchema = z.object({
+  result: InsightsResultSchema.nullable(),
+});
 
 export const InsightsRequestSchema = z.object({
   subjectKey: z.string().min(1).max(200),
@@ -87,6 +91,38 @@ export type ExamPaper = {
 };
 
 /** Vercel refuses request bodies over 4.5 MB. */
+export const ExamPaperSchema = z.object({
+  id: z.string(),
+  subjectKey: z.string(),
+  subjectName: z.string(),
+  title: z.string(),
+  year: z.string(),
+  questions: PaperExtractSchema.shape.questions,
+  createdAt: z.string(),
+});
+export const PaperResponseSchema = z.object({ paper: ExamPaperSchema });
+
+/**
+ * The type of a paper file. Phones do not always say it, so the file name's extension is used then.
+ * Returns null for anything that is not a PDF or a photo.
+ */
+export function paperType(
+  declared: string,
+  fileName: string,
+): (typeof PAPER_TYPES)[number] | null {
+  if ((PAPER_TYPES as readonly string[]).includes(declared))
+    return declared as (typeof PAPER_TYPES)[number];
+  const extension = fileName.toLowerCase().split(".").pop() ?? "";
+  const byExtension: Record<string, (typeof PAPER_TYPES)[number]> = {
+    pdf: "application/pdf",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+  };
+  return byExtension[extension] ?? null;
+}
+
 export const PAPER_MAX_BYTES = 4 * 1024 * 1024;
 export const PAPER_TYPES = [
   "application/pdf",

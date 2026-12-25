@@ -144,7 +144,7 @@ export default function SubjectScreen() {
 
       <TeacherInsights subjectKey={subject.key} />
 
-      <PastPapers count={papers.papers.length} frequency={papers.frequency} />
+      <PastPapers subjectKey={subject.key} count={papers.papers.length} frequency={papers.frequency} />
 
       <SectionHeader title={m.study.classes(subject.classes.length)} />
       {subject.classes.map((c) => (

@@ -7,8 +7,11 @@ import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { expoGoReturnAddress, parseAuthRedirect } from "@shared/authRedirect";
+import { BOARD_PHOTOS_BUCKET } from "@shared/photos";
 import { RECORDINGS_BUCKET } from "@shared/recordings";
+import { removeUserFolder } from "@shared/storageCleanup";
 import { sendQueue } from "./sendQueue";
+import { photoUploads } from "./boardPhotos";
 import { studyStore } from "./studyStore";
 import { supabase } from "./supabase";
 import { t } from "@/i18n";
@@ -155,14 +158,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!userId) throw new Error(t().account.signInAgainToDelete);
 
     // Storage files are not removed with the account, so delete them first.
-    const files = await supabase.storage.from(RECORDINGS_BUCKET).list(userId);
-    if (files.data?.length) {
-      await supabase.storage.from(RECORDINGS_BUCKET).remove(files.data.map((file) => `${userId}/${file.name}`));
-    }
+    await removeUserFolder(supabase, RECORDINGS_BUCKET, userId);
+    await removeUserFolder(supabase, BOARD_PHOTOS_BUCKET, userId);
     const { error } = await supabase.rpc("delete_my_account");
     if (error) throw new Error(t().account.couldNotDelete);
 
     sendQueue.forgetUser(userId);
+    photoUploads.forgetUser(userId);
     await studyStore.forget(userId);
     // The account no longer exists, so only the session on this phone is cleared.
     await supabase.auth.signOut({ scope: "local" });

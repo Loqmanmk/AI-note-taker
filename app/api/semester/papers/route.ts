@@ -1,4 +1,4 @@
-import { PAPER_MAX_BYTES, PAPER_TYPES } from "@/lib/semester";
+import { PAPER_MAX_BYTES, paperType } from "@/lib/semester";
 import { errorResponse } from "@/lib/server/http";
 import { serverMessages } from "@/lib/server/messages";
 import { semesterRoute } from "@/lib/server/semester/route";
@@ -30,13 +30,13 @@ export async function POST(req: Request) {
     if (!(file instanceof File)) return errorResponse(400, m.paperType);
     if (!subject)
       return errorResponse(400, "Choose the subject of this paper.");
-    if (!(PAPER_TYPES as readonly string[]).includes(file.type))
-      return errorResponse(415, m.paperType);
+    const type = paperType(file.type, file.name);
+    if (!type) return errorResponse(415, m.paperType);
     if (file.size > PAPER_MAX_BYTES) return errorResponse(413, m.paperTooBig);
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
     const paper = await service.readPaper(
       user,
-      { base64, mimeType: file.type },
+      { base64, mimeType: type },
       subject,
       title || file.name.slice(0, 200),
     );

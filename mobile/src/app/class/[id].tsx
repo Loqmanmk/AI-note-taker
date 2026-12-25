@@ -1,14 +1,16 @@
 import { useMemo, useRef, useState } from "react";
-import { ScrollView, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { studyPackToMarkdown } from "@shared/markdown";
 import { scoreQuiz, type QuizAnswers } from "@shared/quiz";
+import { BoardPhotos } from "@/components/results/BoardPhotos";
 import { ClassHero } from "@/components/results/ClassHero";
 import { FocusTab } from "@/components/results/FocusTab";
 import { LostMomentsTab } from "@/components/results/LostMomentsTab";
 import { NotesTab } from "@/components/results/NotesTab";
 import { QuizTab } from "@/components/results/QuizTab";
 import { SectionTabs, type SectionTab } from "@/components/results/SectionTabs";
+import { ShareSheet } from "@/components/results/ShareSheet";
+import { useClassPhotos } from "@/hooks/useClassPhotos";
 import { Card, IconBubble, IconButton, Txt } from "@/components/ui";
 import { classStore } from "@/lib/classStore";
 import { useT } from "@/i18n";
@@ -29,6 +31,8 @@ export default function ClassScreen() {
   const scrollY = useRef(0);
   const heroHeight = useRef(0);
   const score = useMemo(() => scoreQuiz(saved?.pack.quiz ?? [], answers), [saved, answers]);
+  const photos = useClassPhotos(saved && !saved.demo ? saved.id : undefined);
+  const [sharing, setSharing] = useState(false);
 
   if (!saved) {
     return (
@@ -67,16 +71,12 @@ export default function ClassScreen() {
     }
   }
 
-  function share() {
-    Share.share({ title: pack.title, message: studyPackToMarkdown(pack) }).catch(() => {});
-  }
-
   return (
     <>
       <Stack.Screen
         options={{
           title: "",
-          headerRight: () => <IconButton icon="share-outline" label={m.classScreen.share} onPress={share} />,
+          headerRight: () => <IconButton icon="share-outline" label={m.classScreen.share} onPress={() => setSharing(true)} />,
         }}
       />
       {/* Index 1 (the tabs) sticks to the top while the content scrolls. */}
@@ -104,7 +104,12 @@ export default function ClassScreen() {
 
         <View>
           {tab === "focus" && <FocusTab pack={pack} missedTopics={score.missedTopics} />}
-          {tab === "notes" && <NotesTab pack={pack} />}
+          {tab === "notes" && (
+            <>
+              <BoardPhotos photos={photos} />
+              <NotesTab pack={pack} />
+            </>
+          )}
           {tab === "quiz" && (
             <QuizTab
               quiz={pack.quiz}
@@ -131,6 +136,7 @@ export default function ClassScreen() {
           )}
         </View>
       </ScrollView>
+      {sharing && <ShareSheet saved={saved} onClose={() => setSharing(false)} />}
     </>
   );
 }
