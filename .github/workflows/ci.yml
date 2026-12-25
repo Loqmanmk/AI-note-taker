@@ -18,6 +18,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Fails on any high or critical vulnerability in the packages; moderate ones are listed in the log.
+      - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -37,6 +39,8 @@ jobs:
       # The mobile app shares code from ../lib, which needs the root dependencies.
       - run: npm ci
       - run: npm ci
+        working-directory: mobile
+      - run: npm audit --audit-level=high
         working-directory: mobile
       - run: npm run lint
         working-directory: mobile
