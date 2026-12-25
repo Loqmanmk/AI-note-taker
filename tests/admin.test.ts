@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminEmails } from "../lib/server/admin/adminAuth";
+import { adminEmails, isAdminAccount } from "../lib/server/admin/adminAuth";
 import { estimateAiCost } from "../lib/server/admin/costs";
 
 describe("admin access list", () => {
@@ -8,6 +8,42 @@ describe("admin access list", () => {
       ...adminEmails(" Owner@Example.com, second@example.com ,, not-an-email "),
     ]).toEqual(["owner@example.com", "second@example.com"]);
     expect(adminEmails(undefined).size).toBe(0);
+  });
+});
+
+describe("admin accounts", () => {
+  const allowed = adminEmails("owner@example.com");
+  it("need an email on the list that was confirmed", () => {
+    expect(
+      isAdminAccount(
+        {
+          email: "Owner@Example.com",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+        },
+        allowed,
+      ),
+    ).toBe(true);
+  });
+  it("refuse an unconfirmed email, even when it is on the list", () => {
+    expect(
+      isAdminAccount(
+        { email: "owner@example.com", email_confirmed_at: null },
+        allowed,
+      ),
+    ).toBe(false);
+    expect(isAdminAccount({ email: "owner@example.com" }, allowed)).toBe(false);
+  });
+  it("refuse other or missing accounts", () => {
+    expect(
+      isAdminAccount(
+        {
+          email: "student@example.com",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+        },
+        allowed,
+      ),
+    ).toBe(false);
+    expect(isAdminAccount(null, allowed)).toBe(false);
   });
 });
 

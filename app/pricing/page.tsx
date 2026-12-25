@@ -1,5 +1,6 @@
 "use client";
 
+import { isPaddleUrl } from "@/lib/client/paddleUrl";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
@@ -209,6 +210,8 @@ export default function PricingPage() {
       const body = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !body.url)
         throw new Error(body.error ?? "Could not open your subscription page.");
+      if (!isPaddleUrl(body.url))
+        throw new Error("Could not open your subscription page. Try again.");
       window.location.assign(body.url);
     } catch (err) {
       setError(

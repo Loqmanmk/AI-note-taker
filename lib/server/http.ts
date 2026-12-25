@@ -4,16 +4,33 @@ import { getAccounts } from "./accounts";
 import { getAppSettings } from "./appSettings";
 import type { AuthUser } from "./auth";
 import { RateLimiter } from "./rateLimiter";
-import { formatLength, planDisplayName, requestLanguage, serverMessages, type ServerLanguage } from "./messages";
+import {
+  formatLength,
+  planDisplayName,
+  requestLanguage,
+  serverMessages,
+  type ServerLanguage,
+} from "./messages";
 import { authenticate } from "./requestAuth";
-import { GenerationError, type AiPath, type GenerationErrorCode, type GenerationResult } from "./studyPackGenerator";
+import {
+  GenerationError,
+  type AiPath,
+  type GenerationErrorCode,
+  type GenerationResult,
+} from "./studyPackGenerator";
 
 /** Every AI request has a cost, so cap how often one client can ask. Shared by all notes routes. */
 const limiter = new RateLimiter(10, 10 * 60 * 1000);
 
+/** Each payment request calls Paddle's API: a student never needs more than a few. */
+export const paymentsLimiter = new RateLimiter(10, 10 * 60 * 1000);
+
 type MessageKey = "busy" | "declined" | "tooLongToProcess" | "misconfigured";
 
-const ERROR_RESPONSES: Record<GenerationErrorCode, { status: number; message: MessageKey }> = {
+const ERROR_RESPONSES: Record<
+  GenerationErrorCode,
+  { status: number; message: MessageKey }
+> = {
   declined: { status: 422, message: "declined" },
   too_long: { status: 422, message: "tooLongToProcess" },
   misconfigured: { status: 500, message: "misconfigured" },
@@ -23,28 +40,48 @@ const ERROR_RESPONSES: Record<GenerationErrorCode, { status: number; message: Me
 };
 
 /** A message safe to show the student for any failure while writing notes. */
-export function generationFailureMessage(err: unknown, language: ServerLanguage = "en"): string {
+export function generationFailureMessage(
+  err: unknown,
+  language: ServerLanguage = "en",
+): string {
   const m = serverMessages(language);
-  return err instanceof GenerationError ? m[ERROR_RESPONSES[err.code].message] : m.somethingWrong;
+  return err instanceof GenerationError
+    ? m[ERROR_RESPONSES[err.code].message]
+    : m.somethingWrong;
 }
 
 /** Why the plan refused a class, in the student's language. */
-function planLimitMessage(status: PlanStatus, reason: "monthly_limit" | "too_long", language: ServerLanguage): string {
+function planLimitMessage(
+  status: PlanStatus,
+  reason: "monthly_limit" | "too_long",
+  language: ServerLanguage,
+): string {
   const m = serverMessages(language);
   const name = planDisplayName(status.plan);
-  if (reason === "too_long") return m.tooLongForPlan(name, formatLength(status.maxRecordingMinutes, m));
-  return status.plan === "pro" ? m.monthlyLimitPro(status.classesPerMonth) : m.monthlyLimit(status.classesPerMonth, name);
+  if (reason === "too_long")
+    return m.tooLongForPlan(name, formatLength(status.maxRecordingMinutes, m));
+  return status.plan === "pro"
+    ? m.monthlyLimitPro(status.classesPerMonth)
+    : m.monthlyLimit(status.classesPerMonth, name);
 }
 
-export function errorResponse(status: number, message: string, headers?: HeadersInit) {
+export function errorResponse(
+  status: number,
+  message: string,
+  headers?: HeadersInit,
+) {
   return Response.json({ error: message }, { status, headers });
 }
 
 /** A 503 with a clear message while an admin has paused new notes, otherwise nothing. */
-export async function maintenanceResponse(language: ServerLanguage): Promise<Response | undefined> {
+export async function maintenanceResponse(
+  language: ServerLanguage,
+): Promise<Response | undefined> {
   const settings = await getAppSettings().catch(() => null);
   if (!settings?.maintenance) return undefined;
-  return errorResponse(503, serverMessages(language).maintenance, { "Retry-After": "300" });
+  return errorResponse(503, serverMessages(language).maintenance, {
+    "Retry-After": "300",
+  });
 }
 
 /** The code the apps look for to offer an upgrade. */
@@ -72,18 +109,28 @@ export async function planLimitResponse(
   const allowance = checkAllowance(status, recordingSeconds);
   if (allowance.ok) return undefined;
   return Response.json(
-    { error: planLimitMessage(status, allowance.reason, language), code: PLAN_LIMIT_CODE, reason: allowance.reason },
+    {
+      error: planLimitMessage(status, allowance.reason, language),
+      code: PLAN_LIMIT_CODE,
+      reason: allowance.reason,
+    },
     { status: 402, headers: { "Cache-Control": "no-store" } },
   );
 }
 
 /** Counts a class against the student's plan. A failure is logged: the notes are already written. */
-export async function recordUsage(user: AuthUser | null, recordingSeconds: number, aiPath?: AiPath): Promise<void> {
+export async function recordUsage(
+  user: AuthUser | null,
+  recordingSeconds: number,
+  aiPath?: AiPath,
+): Promise<void> {
   const plans = getAccounts().plans;
   if (!user || !plans) return;
-  await plans.recordUsage(user, recordingSeconds, aiPath).catch((err: unknown) => {
-    console.error("[plans] could not record usage", err);
-  });
+  await plans
+    .recordUsage(user, recordingSeconds, aiPath)
+    .catch((err: unknown) => {
+      console.error("[plans] could not record usage", err);
+    });
 }
 
 function clientKey(req: Request, user: AuthUser | null): string {
@@ -94,7 +141,11 @@ function clientKey(req: Request, user: AuthUser | null): string {
 }
 
 /** Returns a 429 response when the client has asked too often, otherwise nothing. */
-export function rateLimitResponse(req: Request, user: AuthUser | null, rateLimiter = limiter): Response | undefined {
+export function rateLimitResponse(
+  req: Request,
+  user: AuthUser | null,
+  rateLimiter = limiter,
+): Response | undefined {
   const rate = rateLimiter.check(clientKey(req, user));
   if (rate.allowed) return undefined;
   return errorResponse(429, serverMessages(requestLanguage(req)).rateLimited, {
@@ -106,7 +157,10 @@ export function rateLimitResponse(req: Request, user: AuthUser | null, rateLimit
  * Checks who is asking and whether they may ask now.
  * Returns the student (null when accounts are off) or the response to send instead.
  */
-export async function admitRequest(req: Request, rateLimiter = limiter): Promise<{ user: AuthUser | null } | Response> {
+export async function admitRequest(
+  req: Request,
+  rateLimiter = limiter,
+): Promise<{ user: AuthUser | null } | Response> {
   const { verifier, required } = getAccounts();
   const auth = await authenticate(req, verifier, required);
   if (!auth.ok) return errorResponse(auth.status, auth.message);
@@ -114,10 +168,17 @@ export async function admitRequest(req: Request, rateLimiter = limiter): Promise
 }
 
 /** Turns a failed AI request into a response with a message safe to show, and logs the cause. */
-export function aiFailureResponse(err: unknown, language: ServerLanguage, label: string): Response {
+export function aiFailureResponse(
+  err: unknown,
+  language: ServerLanguage,
+  label: string,
+): Response {
   if (err instanceof GenerationError) {
     console.error(`[${label}] AI failed: ${err.code}`, err.cause ?? "");
-    return errorResponse(ERROR_RESPONSES[err.code].status, generationFailureMessage(err, language));
+    return errorResponse(
+      ERROR_RESPONSES[err.code].status,
+      generationFailureMessage(err, language),
+    );
   }
   console.error(`[${label}] unexpected error`, err);
   return errorResponse(500, serverMessages(language).somethingWrong);

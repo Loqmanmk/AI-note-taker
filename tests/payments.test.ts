@@ -244,3 +244,19 @@ describe("switching a Paddle subscription", () => {
     expect(calls[1].body).toEqual({ scheduled_change: null });
   });
 });
+
+describe("opening Paddle pages", () => {
+  it("only accepts secure Paddle addresses", async () => {
+    const { isPaddleUrl } = await import("../lib/client/paddleUrl");
+    expect(isPaddleUrl("https://customer-portal.paddle.com/cpl_01abc")).toBe(
+      true,
+    );
+    expect(isPaddleUrl("https://sandbox-customer-portal.paddle.com/x")).toBe(
+      true,
+    );
+    expect(isPaddleUrl("http://customer-portal.paddle.com/x")).toBe(false);
+    expect(isPaddleUrl("https://paddle.com.evil.example/x")).toBe(false);
+    expect(isPaddleUrl("https://evilpaddle.com/x")).toBe(false);
+    expect(isPaddleUrl("javascript:alert(1)")).toBe(false);
+  });
+});

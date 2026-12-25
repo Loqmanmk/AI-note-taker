@@ -1,5 +1,9 @@
 import { getAccounts } from "@/lib/server/accounts";
-import { errorResponse } from "@/lib/server/http";
+import {
+  errorResponse,
+  paymentsLimiter,
+  rateLimitResponse,
+} from "@/lib/server/http";
 import { getPayments } from "@/lib/server/payments";
 import { createPaddlePortalUrl } from "@/lib/server/payments/paddle";
 import { authenticate } from "@/lib/server/requestAuth";
@@ -13,6 +17,8 @@ export async function POST(req: Request) {
   const auth = await authenticate(req, verifier, true);
   if (!auth.ok) return errorResponse(auth.status, auth.message);
   if (!auth.user) return errorResponse(401, "Sign in first.");
+  const limited = rateLimitResponse(req, auth.user, paymentsLimiter);
+  if (limited) return limited;
 
   const subscription = await payments.store.findForUser(auth.user.id);
   if (!subscription)

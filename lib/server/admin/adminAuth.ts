@@ -17,6 +17,22 @@ export function adminEmails(value = process.env.ADMIN_EMAILS): Set<string> {
 }
 
 /**
+ * Whether a Supabase account may use the admin console: its email is on the list AND confirmed.
+ * Requiring confirmation means nobody can get in by creating an account with an admin's address
+ * without access to that mailbox (for example if email sign-up is ever turned on without confirmation).
+ */
+export function isAdminAccount(
+  user:
+    | { email?: string | null; email_confirmed_at?: string | null }
+    | null
+    | undefined,
+  allowed: Set<string>,
+): boolean {
+  const email = user?.email?.toLowerCase();
+  return Boolean(email && user?.email_confirmed_at && allowed.has(email));
+}
+
+/**
  * The signed-in admin, or the response to send instead. The token is verified with Supabase, then
  * the account's email (read from Supabase, never from the request) must be in ADMIN_EMAILS.
  */
@@ -33,7 +49,7 @@ export async function requireAdmin(req: Request): Promise<Admin | Response> {
 
   const { data, error } = await client.auth.admin.getUserById(auth.user.id);
   const email = data.user?.email?.toLowerCase();
-  if (error || !email || !allowed.has(email)) {
+  if (error || !email || !isAdminAccount(data.user, allowed)) {
     console.warn(`[admin] refused access for user ${auth.user.id}`);
     return errorResponse(403, "This account is not an admin.");
   }
