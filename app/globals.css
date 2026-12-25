@@ -711,3 +711,58 @@ dd {
 details.card summary {
   cursor: pointer;
 }
+
+.report-langs {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  font-size: 0.9rem;
+  margin: 12px 0;
+}
+.report-langs a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: none;
+}
+.report-brand {
+  font-weight: 800;
+  color: var(--accent);
+  margin: 0;
+}
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.report-stats .card {
+  margin: 0;
+}
+.report-stats strong {
+  display: block;
+  font-size: 1.6rem;
+}
+.report-subject {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.report-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.report-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.report-exam {
+  color: var(--high);
+  font-weight: 600;
+  margin: 10px 0 0;
+}
+.report-note {
+  margin-top: 24px;
+}

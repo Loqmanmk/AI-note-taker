@@ -56,13 +56,23 @@ function features(id: PlanId): string[] {
     classes,
     `Recordings up to ${lengthLabel(plan.maxRecordingMinutes)}`,
   ];
+  const ai = `${plan.aiRequestsPerDay} AI questions a day (Ask my semester, teacher analysis, past papers)`;
   if (id === "free")
     return [
       ...base,
       "Notes, focus topics and quiz",
       "“I’m lost” re-explanations",
+      "Daily review, exam readiness and revision plan",
+      ai,
     ];
-  return [...base, `Everything in ${id === "premium" ? "Free" : "Premium"}`];
+  if (id === "premium")
+    return [
+      ...base,
+      ai,
+      "Weekly report for your parents",
+      "Everything in Free",
+    ];
+  return [...base, ai, "Everything in Premium"];
 }
 
 function price(id: PlanId, billing: Billing): string {

@@ -78,6 +78,7 @@ describe("migrations", () => {
       "classes",
       "exam_papers",
       "exams",
+      "parent_links",
       "review_states",
       "study_days",
       "subject_insights",
@@ -326,6 +327,45 @@ describe("student tables", () => {
     expect(
       (await as(B, "select count(*)::int as n from public.classes")).rows[0].n,
     ).toBe(1);
+  });
+
+  it("let a student create, see and stop only their own parent link", async () => {
+    const token = "ParentLinkToken0123456789";
+    expect(
+      (
+        await as(
+          A,
+          `insert into public.parent_links (token) values ('${token}') returning user_id`,
+        )
+      ).rows[0]?.user_id,
+    ).toBe(A);
+    // One link per student, and nobody can create one for someone else.
+    expect(
+      (
+        await as(
+          A,
+          "insert into public.parent_links (token) values ('AnotherToken0123456789ab')",
+        )
+      ).error,
+    ).not.toBeNull();
+    expect(
+      (
+        await as(
+          B,
+          `insert into public.parent_links (token, user_id) values ('BToken0123456789abcdefgh', '${A}')`,
+        )
+      ).error,
+    ).not.toBeNull();
+    expect((await as(B, "select * from public.parent_links")).rows).toEqual([]);
+    expect((await as(null, "select * from public.parent_links")).rows).toEqual(
+      [],
+    );
+    expect(
+      (await as(B, "delete from public.parent_links returning token")).rows,
+    ).toEqual([]);
+    expect(
+      (await as(A, "delete from public.parent_links returning token")).rows,
+    ).toHaveLength(1);
   });
 
   it("go away with the class or the account they belong to", async () => {

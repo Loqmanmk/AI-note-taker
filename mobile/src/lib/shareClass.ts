@@ -7,7 +7,7 @@ import { classStore } from "./classStore";
 import { supabase } from "./supabase";
 
 /** A random 32-character token: long enough that a link cannot be guessed. */
-function newToken(): string {
+export function randomToken(): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   return Array.from(getRandomBytes(32), (b) => alphabet[b % 64]).join("");
 }
@@ -30,7 +30,7 @@ export async function createShare(classId: string): Promise<string> {
   if (!site) throw new Error(t().common.siteNotSet);
   const existing = await existingShare(classId);
   if (existing) return existing;
-  const token = newToken();
+  const token = randomToken();
   const { error } = await db().from(CLASS_SHARES_TABLE).insert({ token, class_id: classId });
   if (error) throw new Error(t().sharing.couldNotShare);
   return shareUrl(site, token);

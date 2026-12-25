@@ -25,9 +25,11 @@ export function planName(id: PlanId, m: Messages): string {
 export function planFeatures(plan: Plan, m: Messages): string[] {
   const f = m.plans.features;
   const length = f.length(formatLength(plan.maxRecordingMinutes, m));
-  if (plan.id === "free") return [f.classes(plan.classesPerMonth), length, f.notes, f.lost];
-  if (plan.id === "premium") return [f.classes(plan.classesPerMonth), length, f.everythingIn(planName("free", m))];
-  return [f.fairUse(plan.classesPerMonth), length, f.everythingIn(planName("premium", m))];
+  const ai = f.aiPerDay(plan.aiRequestsPerDay);
+  if (plan.id === "free") return [f.classes(plan.classesPerMonth), length, f.notes, f.lost, f.review, ai];
+  if (plan.id === "premium")
+    return [f.classes(plan.classesPerMonth), length, ai, f.parentReport, f.everythingIn(planName("free", m))];
+  return [f.fairUse(plan.classesPerMonth), length, ai, f.everythingIn(planName("premium", m))];
 }
 
 export { PLANS };

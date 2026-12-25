@@ -44,6 +44,13 @@ export default function PrivacyPage() {
           copies already saved stay with the people who saved them.
         </li>
         <li>
+          <strong>The report for your parents</strong>, if you create its link (Premium and Pro): anyone with the
+          link sees this week&apos;s classes recorded and class time, review days, streak and right answers, your
+          readiness for each subject, the topics to work on and your upcoming exams. It never shows your notes,
+          recordings, photos, answers or questions. We store nothing about your parents. You can stop it at any
+          time, and it stops on its own if your plan no longer includes it.
+        </li>
+        <li>
           <strong>Your study progress</strong>: your review answers, study days (streak) and the exam dates you set.
         </li>
         <li>

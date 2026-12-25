@@ -9,6 +9,8 @@ export type Plan = {
   maxRecordingMinutes: number;
   /** Questions to "Ask my semester", subject insights and past papers read, together, per day. */
   aiRequestsPerDay: number;
+  /** The private weekly report a student can give a parent. */
+  parentReport: boolean;
   /** Displayed prices; the real price is set in the store, which can adapt it per country. */
   price: { usdMonthly: number; madMonthly: number } | null;
 };
@@ -20,6 +22,7 @@ export const PLANS: Record<PlanId, Plan> = {
     classesPerMonth: 3,
     maxRecordingMinutes: 30,
     aiRequestsPerDay: 5,
+    parentReport: false,
     price: null,
   },
   premium: {
@@ -28,6 +31,7 @@ export const PLANS: Record<PlanId, Plan> = {
     classesPerMonth: 30,
     maxRecordingMinutes: 120,
     aiRequestsPerDay: 40,
+    parentReport: true,
     price: { usdMonthly: 4.99, madMonthly: 49 },
   },
   pro: {
@@ -36,6 +40,7 @@ export const PLANS: Record<PlanId, Plan> = {
     classesPerMonth: 100,
     maxRecordingMinutes: 180,
     aiRequestsPerDay: 100,
+    parentReport: true,
     price: { usdMonthly: 8.99, madMonthly: 89 },
   },
 };

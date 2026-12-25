@@ -100,6 +100,14 @@ export function AccountButton() {
             {m.account.savedNote}
           </Txt>
           <AppLanguagePicker />
+          <Button
+            icon="people-outline"
+            label={m.parent.entry}
+            onPress={() => {
+              setOpen(false);
+              router.push("/parent");
+            }}
+          />
           <Button icon="log-out-outline" label={m.account.signOut} onPress={confirmSignOut} />
           <View style={styles.links}>
             <Button kind="ghost" icon="shield-checkmark-outline" label={m.account.privacy} onPress={openPrivacyPolicy} />
